@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/pharmacy",
+      "destination": "/pharmacy.html"
+    },
+    {
+      "source": "/pharmacy/",
+      "destination": "/pharmacy.html"
+    },
+    {
       "source": "/market-monitor",
       "destination": "/market-monitor.html"
     },
