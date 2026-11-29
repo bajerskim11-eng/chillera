@@ -41,10 +41,8 @@ async function refresh(){
  batches=s1.data||[];orders=s2.data||[];suppliers=s3.data||[];products=s4.data||[];renderAudit(s5.data||[]);
  const active=batches.filter(x=>x.status==="released"&&Number(x.available_grams)>0);
  $("mProducts").textContent=new Set(active.map(x=>x.product_id||x.id)).size;$("mBatches").textContent=active.length;$("mGrams").textContent=fmt(active.reduce((a,x)=>a+Number(x.available_grams),0));$("mOrders").textContent=orders.filter(x=>!["received","cancelled"].includes(x.status)).length;
- renderOrders();renderStock();renderHome();renderSuppliers();fillSuppliers();
+ renderOrders();renderStock();renderSuppliers();fillSuppliers();
 }
-async function submitOrder(id){try{if(!confirm("Oznaczyć zamówienie jako wysłane do dostawcy?"))return;const user=(await sb.auth.getUser()).data.user;const {error}=await sb.from("pharmacy_purchase_orders").update({status:"submitted",ordered_at:new Date().toISOString(),approved_by:user.id}).eq("id",id);if(error)throw error;await refresh()}catch(e){alert(e.message)}}
-async function releaseBatch(id){try{if(!confirm("Potwierdzasz, że farmaceuta zweryfikował dokumenty i formalnie zwolnił tę partię zgodnie z procedurą apteki?"))return;const user=(await sb.auth.getUser()).data.user;const {error}=await sb.from("pharmacy_inventory_batches").update({status:"released",released_by:user.id,released_at:new Date().toISOString()}).eq("id",id).eq("status","quarantine");if(error)throw error;await refresh()}catch(e){alert(e.message)}}
 async function submitOrder(id){try{if(!confirm("Oznaczyć zamówienie jako wysłane do dostawcy?"))return;const user=(await sb.auth.getUser()).data.user;const {error}=await sb.from("pharmacy_purchase_orders").update({status:"submitted",ordered_at:new Date().toISOString(),approved_by:user.id}).eq("id",id);if(error)throw error;await refresh()}catch(e){alert(e.message)}}
 async function releaseBatch(id){try{if(!confirm("Potwierdzasz, że farmaceuta zweryfikował dokumenty i formalnie zwolnił tę partię zgodnie z procedurą apteki?"))return;const user=(await sb.auth.getUser()).data.user;const {error}=await sb.from("pharmacy_inventory_batches").update({status:"released",released_by:user.id,released_at:new Date().toISOString()}).eq("id",id).eq("status","quarantine");if(error)throw error;await refresh()}catch(e){alert(e.message)}}
 function renderOrders(){
