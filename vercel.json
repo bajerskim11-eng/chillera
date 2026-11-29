@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/market-monitor",
+      "destination": "/market-monitor.html"
+    },
+    {
+      "source": "/market-monitor/",
+      "destination": "/market-monitor.html"
+    },
+    {
       "source": "/karta",
       "destination": "/karta.html"
     },
