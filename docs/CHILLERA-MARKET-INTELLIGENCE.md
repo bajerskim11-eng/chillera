@@ -30,11 +30,13 @@ Vercel Environment Variables:
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY` (server-side only; nigdy NEXT_PUBLIC)
 - `CRON_SECRET` (Vercel Cron Authorization: Bearer)
-- `MARKET_ADMIN_TOKEN` (panel /market-monitor)
+- `MARKET_ADMIN_TOKEN` (panel /market-monitor; generated for the preview branch)
+- `MARKET_PARTNER_TOKENS` (JSON map of source slug to individual partner token; only issue a token after a data-sharing agreement)
 
 Cron w `vercel.json`: `/api/cron/collect`, codziennie 05:00 UTC. Po wdrożeniu sprawdź logi funkcji i wynik pierwszego uruchomienia. Jeśli parser nie rozpozna wierszy MN8, run zostanie oznaczony jako error, a schemat i źródłowy błąd pozostaną widoczne w panelu.
 
 ## Feed partnerski — kontrakt danych
+Endpoint: `POST /api/market/ingest`. Header: `Authorization: Bearer <partner-token>`. The token is selected by `source_slug` from `MARKET_PARTNER_TOKENS`. The source must already exist and be enabled in `market_sources`.
 Autoryzowany feed powinien przekazywać rekordy w postaci:
 ```json
 {
