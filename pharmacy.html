@@ -30,14 +30,15 @@ async function enter(){
  $("login").classList.add("hidden");$("app").classList.remove("hidden");await refresh();
 }
 async function refresh(){
- const [s1,s2,s3,s4]=await Promise.all([
+ const [s1,s2,s3,s4,s5]=await Promise.all([
   sb.from("pharmacy_inventory_batches").select("id,product_id,batch_number,expiry_date,received_grams,available_grams,status,storage_location,market_products(product_name,producer)").eq("pharmacy_id",pharmacyId).order("expiry_date"),
   sb.from("pharmacy_purchase_orders").select("id,order_number,status,expected_at,created_at,pharmacy_suppliers(name),pharmacy_purchase_order_lines(product_label,requested_grams,ordered_grams,received_grams)").eq("pharmacy_id",pharmacyId).order("created_at",{ascending:false}).limit(50),
   sb.from("pharmacy_suppliers").select("*").eq("pharmacy_id",pharmacyId).eq("active",true).order("name"),
-  sb.from("market_products").select("id,product_name,producer,thc_percent,cbd_label,package_grams").order("product_name").limit(500)
+  sb.from("market_products").select("id,product_name,producer,thc_percent,cbd_label,package_grams").order("product_name").limit(500),
+  sb.from("pharmacy_audit_log").select("id,action,entity_type,entity_id,details,created_at,actor_user_id").eq("pharmacy_id",pharmacyId).order("created_at",{ascending:false}).limit(50)
  ]);
- for(const x of [s1,s2,s3,s4])if(x.error)throw x.error;
- batches=s1.data||[];orders=s2.data||[];suppliers=s3.data||[];products=s4.data||[];
+ for(const x of [s1,s2,s3,s4,s5])if(x.error)throw x.error;
+ batches=s1.data||[];orders=s2.data||[];suppliers=s3.data||[];products=s4.data||[];renderAudit(s5.data||[]);
  const active=batches.filter(x=>x.status==="released"&&Number(x.available_grams)>0);
  $("mProducts").textContent=new Set(active.map(x=>x.product_id||x.id)).size;$("mBatches").textContent=active.length;$("mGrams").textContent=fmt(active.reduce((a,x)=>a+Number(x.available_grams),0));$("mOrders").textContent=orders.filter(x=>!["received","cancelled"].includes(x.status)).length;
  renderOrders();renderStock();renderHome();renderSuppliers();fillSuppliers();
@@ -50,6 +51,7 @@ function renderStock(){
  $("stockTable").innerHTML=batches.length?'<table><thead><tr><th>Produkt</th><th>Partia</th><th>Ważność</th><th>Przyjęto</th><th>Dostępne</th><th>Status</th></tr></thead><tbody>'+batches.map(b=>'<tr><td><b>'+esc(b.market_products?.product_name||"Produkt")+'</b><div class="muted">'+esc(b.market_products?.producer||"")+'</div></td><td>'+esc(b.batch_number)+'</td><td>'+esc(b.expiry_date)+'</td><td>'+fmt(b.received_grams)+' g</td><td>'+fmt(b.available_grams)+' g</td><td>'+esc(b.status)+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">Brak zarejestrowanych partii.</div>';
  $("homeBatches").innerHTML=batches.filter(b=>b.status==="quarantine"||b.status==="blocked"||new Date(b.expiry_date)<new Date(Date.now()+30*86400000)).slice(0,6).map(b=>'<div class="source"><b>'+esc(b.market_products?.product_name||"Produkt")+'</b> · '+esc(b.status)+'<div class="muted">Partia '+esc(b.batch_number)+' · ważność '+esc(b.expiry_date)+'</div></div>').join("")||"Brak alertów";
 }
+function renderAudit(rows){$("auditList").innerHTML=rows.length?rows.map(a=>'<div class="source"><div class="row"><b>'+esc(a.action)+'</b><span class="muted">'+new Date(a.created_at).toLocaleString("pl-PL")+'</span></div><div class="muted">'+esc(a.entity_type)+' · '+esc(a.entity_id||"")+'</div></div>').join(""):'<div class="empty">Brak zarejestrowanych operacji.</div>'}
 function renderSuppliers(){$("supplierList").innerHTML=suppliers.map(s=>'<div class="source"><b>'+esc(s.name)+'</b><div class="muted">'+esc(s.contact_name||"")+' '+esc(s.email||"")+' '+esc(s.phone||"")+'</div></div>').join("")||'<div class="empty">Dodaj dostawców, z których apteka zamawia susz.</div>'}
 function fillSuppliers(){for(const id of ["orderSupplier","recvSupplier"]){$(id).innerHTML='<option value="">Wybierz dostawcę</option>'+suppliers.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("")}}
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.id==="tab-"+b.dataset.tab))}));
@@ -67,7 +69,7 @@ $("receiveBtn").onclick=async()=>{try{
  const name=$("recvProduct").value.trim(),lot=$("recvBatch").value.trim(),grams=Number($("recvGrams").value),expiry=$("recvExpiry").value;
  if(!name||!lot||!expiry||!Number.isFinite(grams)||grams<=0)throw Error("Uzupełnij produkt, numer partii, ilość i termin ważności.");
  let product=products.find(p=>p.product_name.toLowerCase()===name.toLowerCase());
- const {data:b,error}=await sb.from("pharmacy_inventory_batches").insert({pharmacy_id:pharmacyId,product_id:product?.id||null,supplier_id:$("recvSupplier").value||null,batch_number:lot,expiry_date:expiry,received_grams:grams,available_grams:grams,status:"quarantine",storage_location:$("recvLocation").value||null,receiving_document_ref:$("recvDoc").value||null,coa_document_ref:$("recvCoa").value||null,received_by:(await sb.auth.getUser()).data.user.id}).select().single();if(error)throw error;
+ const {data:b,error}=await sb.from("pharmacy_inventory_batches").insert({pharmacy_id:pharmacyId,product_id:product?.id||null,supplier_id:$("recvSupplier").value||null,batch_number:lot,expiry_date:expiry,received_grams:grams,available_grams:0,status:"quarantine",storage_location:$("recvLocation").value||null,receiving_document_ref:$("recvDoc").value||null,coa_document_ref:$("recvCoa").value||null,received_by:(await sb.auth.getUser()).data.user.id}).select().single();if(error)throw error;
  const {error:e2}=await sb.from("pharmacy_stock_movements").insert({pharmacy_id:pharmacyId,batch_id:b.id,movement_type:"receipt",quantity_grams:grams,direction:1,reason:"Przyjęcie dostawy do kwarantanny",actor_user_id:(await sb.auth.getUser()).data.user.id});if(e2)throw e2;
  await sb.from("pharmacy_audit_log").insert({pharmacy_id:pharmacyId,actor_user_id:(await sb.auth.getUser()).data.user.id,action:"batch_received",entity_type:"inventory_batch",entity_id:b.id,details:{batch_number:lot,grams}});
  await refresh();alert("Przyjęcie zapisane. Partia pozostaje w kwarantannie do czasu formalnego zwolnienia.");
