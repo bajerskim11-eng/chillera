@@ -1,11 +1,34 @@
 {
   "rewrites": [
-    { "source": "/karta", "destination": "/karta.html" },
-    { "source": "/karta/", "destination": "/karta.html" },
-    { "source": "/market", "destination": "/market.html" },
-    { "source": "/market/", "destination": "/market.html" }
+    {
+      "source": "/karta",
+      "destination": "/karta.html"
+    },
+    {
+      "source": "/karta/",
+      "destination": "/karta.html"
+    },
+    {
+      "source": "/market",
+      "destination": "/market.html"
+    },
+    {
+      "source": "/market/",
+      "destination": "/market.html"
+    },
+    {
+      "source": "/pokemony",
+      "destination": "/pokemony.html"
+    },
+    {
+      "source": "/pokemony/",
+      "destination": "/pokemony.html"
+    }
   ],
   "crons": [
-    { "path": "/api/cron/collect", "schedule": "0 5 * * *" }
+    {
+      "path": "/api/cron/collect",
+      "schedule": "0 5 * * *"
+    }
   ]
 }
