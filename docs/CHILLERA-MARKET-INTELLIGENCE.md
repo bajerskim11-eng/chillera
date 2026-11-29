@@ -28,6 +28,7 @@ Samo pojawienie się produktu w cenniku MN8 nie oznacza dostępności w konkretn
 ## Uruchomienie
 Vercel Environment Variables:
 - `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side secret; the current Vercel project does not yet have this variable, so the collector and admin API will return 503 until it is added)
 - `SUPABASE_SERVICE_ROLE_KEY` (server-side only; nigdy NEXT_PUBLIC)
 - `CRON_SECRET` (Vercel Cron Authorization: Bearer)
 - `MARKET_ADMIN_TOKEN` (panel /market-monitor; generated for the preview branch)
